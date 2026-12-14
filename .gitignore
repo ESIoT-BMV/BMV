@@ -71,3 +71,14 @@ Debug
 
 # VsCode folder
 .vscode/
+
+# Internal files
+*.pdf
+
+# test files
+test_files/
+coverage
+
+# act github action testing
+act
+act.o

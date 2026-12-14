@@ -1,0 +1,32 @@
+name: Testing HW independent code
+
+on:
+  push:
+
+jobs:
+  testing:
+    name: "Setup environment and testing"
+    runs-on: ubuntu-latest
+    steps:
+      - name: "Checkout"
+        uses: actions/checkout@v7
+      - name: "Move src"
+        run: |
+          mv src /
+      - name: "Setup ubuntu packages"
+        run: |
+          sudo apt update && \
+          sudo apt install -y \
+          ruby \
+          ruby-dev \
+          build-essential \
+          lcov \
+      - name: "Setup Ruby"
+        run: gem install rake bundler
+      - name: "Get Unity and CMock"
+        run: |
+          git clone --recurse-submodules https://github.com/ThrowTheSwitch/CMock.git /cmock && \
+          cd /cmock && \
+          bundle install
+      - name: "Run tests"
+        run: ls /src && cd /src/test && make
