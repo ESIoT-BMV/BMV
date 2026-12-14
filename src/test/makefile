@@ -58,8 +58,8 @@ $(MOCK_STAMP): $(HEADERS_TO_MOCK)
 	@printf "$(YELLOW)GENERATING MOCKS$(NC)\n"
 	@mkdir -p $(MOCK_DIR)
 	@ruby $(CMOCK_DIR)/lib/cmock.rb -o $(CMOCK_CONFIG) $(HEADERS_TO_MOCK)
-	@cp $(UNITY_DIR)/src/unity.h $(BUILD_DIR)/unity.h
-	@cp $(UNITY_DIR)/src/unity_internals.h $(BUILD_DIR)/unity_internals.h
+	@cp $(UNITY_DIR)/src/unity.h $(MOCK_DIR)/unity.h
+	@cp $(UNITY_DIR)/src/unity_internals.h $(MOCK_DIR)/unity_internals.h
 	@touch $@
  
 
