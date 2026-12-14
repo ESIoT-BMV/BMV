@@ -12,7 +12,7 @@ jobs:
         uses: actions/checkout@v7
       - name: "Move src"
         run: |
-          mv src /
+          sudo mv src /
       - name: "Setup ubuntu packages"
         run: |
           sudo apt update && \
@@ -25,8 +25,8 @@ jobs:
         run: gem install rake bundler
       - name: "Get Unity and CMock"
         run: |
-          git clone --recurse-submodules https://github.com/ThrowTheSwitch/CMock.git /cmock && \
+          sudo git clone --recurse-submodules https://github.com/ThrowTheSwitch/CMock.git /cmock && \
           cd /cmock && \
           bundle install
       - name: "Run tests"
-        run: ls /src && cd /src/test && make
+        run: cd /src/test && sudo make
