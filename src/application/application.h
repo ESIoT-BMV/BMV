@@ -1,10 +1,9 @@
 #ifndef APPLICATION_H
 #define APPLICATION_H
 
-#include "embedded/embedded.h"
+#include <math.h>
 
-// TOOD: HW independent header
-
-void hw_indep_fun();
+void start_engine(void);
+void compute_gas(float_t _v);
 
 #endif

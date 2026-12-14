@@ -1,8 +1,8 @@
 #ifndef EMBEDDED_H
 #define EMBEDDED_H
 
-// TODO: HW dependent header
+#include "application.h"
 
-void hw_fun();
+// TODO: HW dependent header
 
 #endif
