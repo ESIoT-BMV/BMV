@@ -5,4 +5,6 @@
 
 // TOOD: HW independent header
 
+void hw_indep_fun();
+
 #endif
