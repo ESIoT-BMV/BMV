@@ -1,0 +1,9 @@
+:cmock:
+  :mock_path: /src/test_files/mocks # folder of mocked function. IF CHANGED HERE CHANGE MAKEFILE
+  :mock_prefix: mock_
+  :plugins:
+    - :ignore # function can be called without setting function_on_Expect(). Insetad function_on_Ignore() may be used to ignore the arguments
+    - :callback # to implement a custom callback 
+    - :return_thru_ptr # to allow the mock to return the pointer with a custom address written on it, example: function_ReturnThruPtr_value(&var);
+# :includes:
+#      - embedded/real_examples/real_examples.h # If one of the to-be-mocked function contains other headers, this include is added automatically to the generated files

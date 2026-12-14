@@ -1,0 +1,44 @@
+services:
+  test:
+    build:
+      dockerfile: Dockerfile
+    pull_policy: build
+    tty: true
+    network_mode: none
+    image: bmv-testing:1.0.0
+    container_name: bmv-test-container
+    entrypoint: ["make"]
+    volumes:
+      - .:/src
+  test-no-clean:
+    build:
+      dockerfile: Dockerfile
+    pull_policy: build
+    network_mode: none
+    image: bmv-testing:1.0.0
+    tty: true
+    container_name: bmv-test-no-clean-container
+    entrypoint: ["make","coverage"]
+    
+    volumes:
+      - .:/src
+  mock:
+    build:
+      dockerfile: Dockerfile
+    pull_policy: build
+    network_mode: none
+    image: bmv-testing:1.0.0
+    container_name: bmv-mock-container
+    entrypoint: ["make", "mock"]
+    volumes:
+      - .:/src
+  clean:
+    build:
+      dockerfile: Dockerfile
+    pull_policy: build
+    network_mode: none
+    image: bmv-testing:1.0.0
+    container_name: bmv-clean-container
+    entrypoint: ["make", "clean"]
+    volumes:
+      - .:/src
