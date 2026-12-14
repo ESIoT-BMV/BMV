@@ -22,11 +22,11 @@ jobs:
           build-essential \
           lcov \
       - name: "Setup Ruby"
-        run: gem install rake bundler
+        run: sudo gem install rake bundler
       - name: "Get Unity and CMock"
         run: |
           sudo git clone --recurse-submodules https://github.com/ThrowTheSwitch/CMock.git /cmock && \
           cd /cmock && \
-          bundle install
+          sudo bundle install
       - name: "Run tests"
         run: cd /src/test && sudo make
