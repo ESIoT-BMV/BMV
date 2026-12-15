@@ -1,21 +1,25 @@
 #include "application.h"
 
-#include <stdint.h>
 #include <stdlib.h>
 
 // Target velocities using GEAR_X.
-#define GEAR_N 0
-#define GEAR_1 40
-#define GEAR_2 90
-#define GEAR_3 140
-#define GEAR_4 180
-#define GEAR_5 220
-#define GEAR_6 260
+#define GEAR_R_VEL 30
+#define GEAR_N_VEL 0
+#define GEAR_1_VEL 40
+#define GEAR_2_VEL 90
+#define GEAR_3_VEL 140
+#define GEAR_4_VEL 180
+#define GEAR_5_VEL 220
+#define GEAR_6_VEL 260
 
 #define MIN_RPM 1000
 #define MAX_RPM 5000
 
-static uint16_t curr_gear;
+#define MAX_GEAR_IDX (sizeof(gears_vel) - 2)
+#define GET_GEAR_VEL(i) (gears_vel[i + 1])
+
+static uint16_t gears_vel[] = {GEAR_R_VEL, GEAR_N_VEL, GEAR_1_VEL, GEAR_2_VEL, GEAR_3_VEL, GEAR_4_VEL, GEAR_5_VEL, GEAR_6_VEL};
+static int8_t curr_gear_idx;
 static float_t vel;
 static uint16_t rpm;
 
@@ -26,7 +30,7 @@ float_t evaluate_engine_torque(float_t _v);
 float_t lerp(float_t _x0, float_t _x1, float_t _t);
 
 void start_engine(void) {
-    curr_gear = GEAR_N;
+    curr_gear_idx = 0;
     vel = 0;
     rpm = 0;
 }
@@ -36,16 +40,28 @@ void compute_gas(float_t _v) {
 
     // Calculates the target velocity according to the current gear and gas.
     float_t engine_torque = evaluate_engine_torque(_v);
-    float_t target_vel = engine_torque * curr_gear;
+    float_t target_vel = engine_torque * GET_GEAR_VEL(curr_gear_idx);
 
     // Interpolates smoothly the current velocity towards the target velocity.
     float_t vel_t = max(abs(clamp((target_vel - vel) / 100.0, -0.2, 0.2)), 0.1);
     vel = lerp(vel, target_vel, vel_t);
 
     // Increments RPM consistently with the current velocity (between MIN_RPM and MAX_RPM).
-    float_t rpm_t = (curr_gear == GEAR_N) ? _v : vel / curr_gear;
+    float_t rpm_t = (curr_gear_idx == 0) ? _v : vel / GET_GEAR_VEL(curr_gear_idx);
     rpm = lerp(MIN_RPM, MAX_RPM, rpm_t);
 }
+
+int8_t upshift(void) {
+    curr_gear_idx += (curr_gear_idx < MAX_GEAR_IDX) ? 1 : 0;
+    return curr_gear_idx;
+}
+
+int8_t downshift(void) {
+    curr_gear_idx -= (curr_gear_idx > -1) ? 1 : 0;
+    return curr_gear_idx;
+}
+
+/* HELPER FUNCTIONS */
 
 float_t clamp(float_t _v, float_t _min, float_t _max) {
     return (_v < _min) ? _min : ((_v > _max) ? _max : _v);
