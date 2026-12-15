@@ -29,4 +29,12 @@ jobs:
           cd /cmock && \
           sudo bundle install
       - name: "Run tests"
-        run: cd /src/test && sudo make
+        run: |
+          sudo cat <<'EOF' > /tmp/gcc_scr
+          #!/bin/sh
+          exec gcc "$@" -lm
+          EOF
+
+          chmod +x /tmp/gcc_scr
+
+          cd /src/test && sudo make CC=/tmp/gcc_scr
