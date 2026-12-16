@@ -12,16 +12,12 @@
 #define GEAR_5_VEL 220
 #define GEAR_6_VEL 260
 
-#define MIN_RPM 1000
-#define MAX_RPM 5000
+#define GEAR_VEL(i) (gears_vel[i + 1])
 
-#define MAX_GEAR_IDX (sizeof(gears_vel) - 2)
-#define GET_GEAR_VEL(i) (gears_vel[i + 1])
-
-static uint16_t gears_vel[] = {GEAR_R_VEL, GEAR_N_VEL, GEAR_1_VEL, GEAR_2_VEL, GEAR_3_VEL, GEAR_4_VEL, GEAR_5_VEL, GEAR_6_VEL};
-static int8_t curr_gear_idx;
-static float_t vel;
-static uint16_t rpm;
+uint16_t gears_vel[] = {GEAR_R_VEL, GEAR_N_VEL, GEAR_1_VEL, GEAR_2_VEL, GEAR_3_VEL, GEAR_4_VEL, GEAR_5_VEL, GEAR_6_VEL};
+int8_t curr_gear_idx;
+float_t vel;
+uint16_t rpm;
 
 float_t clamp(float_t _v, float_t _min, float_t _max);
 float_t clamp01(float_t _v);
@@ -40,25 +36,39 @@ void compute_gas(float_t _v) {
 
     // Calculates the target velocity according to the current gear and gas.
     float_t engine_torque = evaluate_engine_torque(_v);
-    float_t target_vel = engine_torque * GET_GEAR_VEL(curr_gear_idx);
+    float_t target_vel = engine_torque * GEAR_VEL(curr_gear_idx);
 
     // Interpolates smoothly the current velocity towards the target velocity.
     float_t vel_t = max(abs(clamp((target_vel - vel) / 100.0, -0.2, 0.2)), 0.1);
     vel = lerp(vel, target_vel, vel_t);
 
     // Increments RPM consistently with the current velocity (between MIN_RPM and MAX_RPM).
-    float_t rpm_t = (curr_gear_idx == 0) ? _v : vel / GET_GEAR_VEL(curr_gear_idx);
+    float_t rpm_t = (curr_gear_idx == 0) ? _v : vel / GEAR_VEL(curr_gear_idx);
     rpm = lerp(MIN_RPM, MAX_RPM, rpm_t);
 }
 
 int8_t upshift(void) {
-    curr_gear_idx += (curr_gear_idx < MAX_GEAR_IDX) ? 1 : 0;
+    curr_gear_idx += (curr_gear_idx < get_max_gear_idx()) ? 1 : 0;
     return curr_gear_idx;
 }
 
 int8_t downshift(void) {
     curr_gear_idx -= (curr_gear_idx > -1) ? 1 : 0;
     return curr_gear_idx;
+}
+
+/* GETTERS */
+
+float_t get_vel(void) {
+    return vel;
+}
+
+uint16_t get_rpm(void) {
+    return rpm;
+}
+
+int8_t get_max_gear_idx(void) {
+    return sizeof(gears_vel) / sizeof(gears_vel[0]) - 2;
 }
 
 /* HELPER FUNCTIONS */
