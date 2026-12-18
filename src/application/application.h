@@ -8,7 +8,7 @@
 #define MAX_RPM 5000
 
 void start_engine(void);
-void compute_gas(float_t _v);
+void compute_car(float_t _gas, float_t _brake, float_t _dt);
 int8_t upshift(void);
 int8_t downshift(void);
 

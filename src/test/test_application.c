@@ -12,10 +12,10 @@ void test_start_engine(void) {
 /// @brief Velocity at gear N with a gas of 0.5 must be 0, while RPM must be 3000.
 void test_compute_gas(void) {
     start_engine();
-    float_t joyY = 0.5;
-    compute_gas(joyY);
+    float_t gas = 0.5f;
+    compute_car(gas, 0.0, 0.01f);
     TEST_ASSERT_EQUAL_FLOAT(0, get_vel());
-    TEST_ASSERT_EQUAL_UINT16(MIN_RPM + (MAX_RPM - MIN_RPM) * joyY, get_rpm());
+    TEST_ASSERT_EQUAL_UINT16(MIN_RPM + (MAX_RPM - MIN_RPM) * gas, get_rpm());
 }
 
 /// @brief Upshifting after start must return gear 1.

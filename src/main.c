@@ -4,14 +4,63 @@
 #include "application.h"
 #include "msp.h"
 
-/* Print once every PRINT_EVERY finished conversion sequences.
- * The ADC runs continuously (roughly a thousand sequences per second),
- * so printing every one would flood the console. */
-#define PRINT_EVERY 50
+#define PHYS_HZ 100
 
+static float dt; /* seconds between ADC interrupts */
+static uint32_t decim;
 /* Written in the interrupt handler and read in main(), so they must be volatile */
 static volatile uint16_t joyY[2]; /* [0] = P5.4 (A1), [1] = P5.5 (A0) */
-static volatile bool newData = false;
+
+/* Seconds taken by one full sequence of the ADC as currently configured.
+   Call after the ADC setup. */
+float adc_sequence_period(void) {
+    uint32_t ctl0 = ADC14->CTL0;
+    uint32_t ctl1 = ADC14->CTL1;
+
+    /* --- ADC clock --- */
+    static const uint8_t pdiv_tab[] = {1, 4, 32, 64};                   /* pre divider encoded in 2 bits */
+    static const uint32_t sht_tab[] = {4, 8, 16, 32, 64, 96, 128, 192}; /* sample-and-hold cycles */
+    static const uint8_t conv_tab[] = {9, 11, 14, 16};                  /* conversion time for 8, 10, 12, 14 bit resolution */
+
+    float src_hz;
+    switch ((ctl0 & ADC14_CTL0_SSEL_MASK) >> ADC14_CTL0_SSEL_OFS) {
+        case 0:
+            src_hz = 25000000.0f;
+            break; /* MODOSC, nominal */
+        case 1:
+            src_hz = 5000000.0f;
+            break; /* SYSOSC, nominal */
+        case 2:
+            src_hz = CS_getACLK();
+            break;
+        case 3:
+            src_hz = CS_getMCLK();
+            break;
+        case 4:
+            src_hz = CS_getSMCLK();
+            break;
+        default:
+            src_hz = CS_getHSMCLK();
+            break;
+    }
+    float pdiv = pdiv_tab[(ctl0 & ADC14_CTL0_PDIV_MASK) >> ADC14_CTL0_PDIV_OFS];
+    float div = ((ctl0 & ADC14_CTL0_DIV_MASK) >> ADC14_CTL0_DIV_OFS) + 1; /* divider encoded in 3 bits (÷1, ..., ÷8) */
+    float adc_hz = src_hz / pdiv / div;
+
+    /* --- cycles per conversion = sample-and-hold time + conversion time --- */
+    /* MEM0..MEM7 use SHT0 (MEM8..MEM23 would use SHT1) */
+    float sample_cycles = sht_tab[(ctl0 & ADC14_CTL0_SHT0_MASK) >> ADC14_CTL0_SHT0_OFS];
+    float conv_cycles = conv_tab[(ctl1 & ADC14_CTL1_RES_MASK) >> ADC14_CTL1_RES_OFS];
+
+    /* --- conversions per sequence: from the start MEM up to the one flagged EOS --- */
+    uint32_t n = 0; /* length of sequence (MEM0, MEM1) */
+    uint32_t i = (ctl1 & ADC14_CTL1_CSTARTADD_MASK) >> ADC14_CTL1_CSTARTADD_OFS;
+    do {
+        n++;
+    } while (!(ADC14->MCTL[i++] & ADC14_MCTLN_EOS) && i < 32);
+
+    return n * (sample_cycles + conv_cycles) / adc_hz;
+}
 
 void _adcInit(void) {
     /* P5.4 (A1) and P5.5 (A0) switched from GPIO to their analog function */
@@ -49,6 +98,9 @@ void _hwInit(void) {
     Interrupt_disableMaster();
 
     _adcInit();
+    dt = adc_sequence_period();
+    decim = (uint32_t)(1.0f / (PHYS_HZ * dt));
+    if (decim < 1) decim = 1;
 
     /* Everything is configured: allow interrupts */
     Interrupt_enableMaster();
@@ -61,19 +113,6 @@ int main(void) {
     while (1) {
         /* Sleep until an interrupt wakes the CPU, then continue here */
         PCM_gotoLPM0();
-
-        if (newData) {
-            newData = false;
-
-            uint16_t y1 = joyY[0];
-            uint16_t y2 = joyY[1];
-
-            /* raw 0..16383 -> millivolts, integer maths (no float printf needed) */
-            unsigned long mv1 = ((unsigned long)y1 * 3300UL) / 16383UL;
-            unsigned long mv2 = ((unsigned long)y2 * 3300UL) / 16383UL;
-
-            printf("Y1 raw=%5u (%4lu mV)   Y2 raw=%5u (%4lu mV)\n", y1, mv1, y2, mv2);
-        }
     }
 }
 
@@ -87,15 +126,16 @@ void ADC14_IRQHandler(void) {
     ADC14_clearInterruptFlag(status);
 
     if (status & ADC_INT1) {
-        joyY[0] = ADC14_getResult(ADC_MEM0);
-        joyY[1] = ADC14_getResult(ADC_MEM1);
+        if (++count >= decim) {
+            count = 0;
 
-        float_t v = (joyY[0] - 8192) / 8192.0;
-        compute_gas(v);
+            joyY[0] = ADC14_getResult(ADC_MEM0);
+            joyY[1] = ADC14_getResult(ADC_MEM1);
 
-        // if (++count >= PRINT_EVERY) {
-        //     count = 0;
-        //     newData = true;
-        // }
+            float_t gas = (joyY[0] - 8192) / 8192.0;
+            float_t brake = (joyY[1] - 8192) / 8192.0;
+
+            compute_car(gas, brake, decim * dt);
+        }
     }
 }
