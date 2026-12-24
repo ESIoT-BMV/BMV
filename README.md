@@ -4,7 +4,7 @@
 
 - [CCS and Visual Studio Code Setup](#ccs-and-visual-studio-code-setup)
 - [MSP Setup](#msp-setup)
-- [Information about the Finite State Machine](#information-about-the-finite-state-,machine)
+- [Information about the Finite State Machine](#information-about-the-finite-state-machine)
 
 # CCS and Visual Studio Code Setup
 
