@@ -1,4 +1,12 @@
-# Setup
+<h1>Welcome to the BMV repository</h1>
+
+# Index
+
+- [CCS and Visual Studio Code Setup](#ccs-and-visual-studio-code-setup)
+- [MSP Setup](#msp-setup)
+- [Information about the Finite State Machine](#information-about-the-finite-state-,machine)
+
+# CCS and Visual Studio Code Setup
 
 This project targets the **MSP432P401R** and needs the **SimpleLink MSP432 SDK** (driverlib).
 The SDK is not installed by the project, so you must tell your IDE where it is.
@@ -75,3 +83,11 @@ This configuration only enables IntelliSense (autocomplete and error highlightin
 ```
 
 > Adjust the paths if your CCS version (`ccs1281`), compiler version, or SDK version differ.
+
+# MSP Setup
+
+<img src="docs/schematic/schematic.png", width="90%">
+
+# Information about the Finite State Machine
+
+<img src="docs/FSM/FSM-DEF.drawio.png", width="80%">

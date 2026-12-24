@@ -27,7 +27,7 @@ float_t evaluate_engine_torque(float_t _v);
 float_t lerp(float_t _x0, float_t _x1, float_t _t);
 
 void start_engine(void) {
-    curr_gear_idx = 0;
+    curr_gear_idx = 0; // -1 is R
     vel = 0.0f;
     rpm = 0;
 }

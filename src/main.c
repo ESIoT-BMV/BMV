@@ -9,6 +9,7 @@
 static float dt; /* seconds between ADC interrupts */
 static uint32_t decim;
 /* Written in the interrupt handler and read in main(), so they must be volatile */
+// TODO: not read by main, written and modified in the same handler, why volatile?
 static volatile uint16_t joyY[2]; /* [0] = P5.4 (A1), [1] = P5.5 (A0) */
 
 /* Seconds taken by one full sequence of the ADC as currently configured.
