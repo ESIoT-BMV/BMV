@@ -86,8 +86,8 @@ This configuration only enables IntelliSense (autocomplete and error highlightin
 
 # MSP Setup
 
-<img src="docs/schematic/schematic.png", width="90%">
+<img src="docs/schematic/schematic.png" width="80%">
 
 # Information about the Finite State Machine
 
-<img src="docs/FSM/FSM-DEF.drawio.png", width="80%">
+<img src="docs/FSM/FSM-DEF.drawio.png" width="90%">
