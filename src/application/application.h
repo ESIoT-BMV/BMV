@@ -1,8 +1,8 @@
 #ifndef APPLICATION_H
 #define APPLICATION_H
 
+#include "fsm.h"
 #include <math.h>
-#include <stdint.h>
 
 #define MIN_RPM 1000
 #define MAX_RPM 5000

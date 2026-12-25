@@ -39,6 +39,7 @@ INCLUDES := -I$(UNITY_DIR)/src \
             -I$(SRC)
  
 CFLAGS := -Wall -O0 -g --coverage $(INCLUDES)
+LDFLAGS := -latomic -lm
  
 
 GREEN  := \033[0;32m
@@ -73,7 +74,7 @@ $(BIN_DIR)/%.out: $(RUNNER_DIR)/%_Runner.c $(TEST_DIR)/%.c $(MOCK_SRCS) $(APP_SR
 	@mkdir -p $(@D)
 	@$(CC) $(CFLAGS) \
 		$(UNITY_DIR)/src/unity.c $(CMOCK_DIR)/src/cmock.c \
-		$(MOCK_SRCS) $(APP_SRCS) $(TEST_DIR)/$*.c $< -o $@
+		$(MOCK_SRCS) $(APP_SRCS) $(TEST_DIR)/$*.c $< -o $@ $(LDFLAGS)
  
 $(RESULTS_DIR)/%.testpass: $(BIN_DIR)/%.out
 	@printf "$(YELLOW)PASS$(NC)\n"
@@ -113,6 +114,9 @@ coverage: test
 
 	@coverage=$$(lcov --summary $(COVERAGE_DIR)/app.info 2>&1 | \
 		awk '/^ *lines/ {gsub("%", "", $$2); print $$2}'); \
+	rm -rf $(BIN_DIR); \
+	rm -rf $(RESULTS_DIR); \
+	printf "$(YELLOW)Report: $(COVERAGE_DIR)/html/index.html\n"; \
 	if [ -z "$$coverage" ]; then \
 		printf "$(RED)Could not read coverage summary$(NC)\n"; \
 		exit 1; \
@@ -123,8 +127,6 @@ coverage: test
 		printf "$(RED)NOT SATISFIED: coverage $$coverage%% < $(COVERAGE_THRESHOLD)%%$(NC)\n"; \
 		exit 1; \
 	fi
-
-	@printf "Report: $(COVERAGE_DIR)/html/index.html\n"
 
 full: coverage
 	@printf "$(YELLOW)CLEANING$(NC)\n"
