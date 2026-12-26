@@ -68,13 +68,15 @@ void run_state_handler(Ctx_t _ctx) { atomic_load(&sm).state_handler(_ctx); }
  * @param _ctx The new context to assign to the current state
  */
 void state_shutdown_handler(Ctx_t _ctx) {
+
   StateMachine_t curr_sm = get_state_machine();
 
   // Check if state needs to move to STATE_IDLE or STATE_BREAK
 
-  if (_ctx.start_button == BUTTON_ON && _ctx.gear == GEAR_N && _ctx.rpm == 0 &&
-      _ctx.vel == 0.0f) {
-    Ctx_t new_ctx = {.gear = _ctx.gear,
+  if (_ctx.start_button == BUTTON_ON && _ctx.gear == GEAR_N &&
+      _ctx.rpm == MIN_RPM && _ctx.vel == 0.0f) {
+    Ctx_t new_ctx = {.start_button = _ctx.start_button,
+                     .gear = _ctx.gear,
                      .rpm = _ctx.rpm,
                      .vel = _ctx.vel,
                      .gas = _ctx.gas,
@@ -99,7 +101,8 @@ void state_shutdown_handler(Ctx_t _ctx) {
       curr_sm.ctx.rpm != 0 || curr_sm.ctx.vel != 0.0f ||
       curr_sm.ctx.gas != 0.0f || curr_sm.ctx.brake != 0.0f ||
       curr_sm.ctx.blinker != BLINKER_OFF) {
-    Ctx_t new_ctx = {.gear = GEAR_N,
+    Ctx_t new_ctx = {.start_button = BUTTON_OFF,
+                     .gear = GEAR_N,
                      .rpm = 0,
                      .vel = 0.0f,
                      .gas = 0.0f,
@@ -122,9 +125,154 @@ void state_forward_drive_handler(Ctx_t _ctx) {}
 /**
  * @brief Idle state handler
  */
-void state_idle_handler(Ctx_t _ctx) {}
+void state_idle_handler(Ctx_t _ctx) {
+
+  StateMachine_t curr_sm = get_state_machine();
+
+  /**
+   * Check if state needs to change from STATE_IDLE to STATE_SHUTDOWN
+   */
+
+  if (_ctx.start_button == BUTTON_OFF) {
+    Ctx_t new_ctx = {.start_button = BUTTON_OFF,
+                     .gear = GEAR_N,
+                     .rpm = 0,
+                     .vel = 0.0f,
+                     .gas = 0.0f,
+                     .brake = 0.0f,
+                     .blinker = BLINKER_OFF};
+    set_state_machine(STATE_SHUTDOWN, new_ctx);
+    return;
+  }
+
+  /**
+   * Check if state needs to change from STATE_IDLE to STATE_BRAKE
+   */
+
+  if (_ctx.start_button == BUTTON_ON && _ctx.gear == GEAR_N &&
+      _ctx.rpm >= MIN_RPM && _ctx.vel == 0.0f && _ctx.gas >= 0.0f &&
+      _ctx.brake > 0.0f) {
+    set_state_machine(STATE_BRAKE, _ctx);
+    return;
+  }
+
+  /**
+   * Check if state needs to change from STATE_IDLE to
+   * STATE_BACKWARD_DRIVE or STATE_FORWARD_DRIVE
+   */
+
+  if (_ctx.start_button == BUTTON_ON && _ctx.rpm >= MIN_RPM &&
+      _ctx.vel == 0.0f && _ctx.gas >= 0.0f && _ctx.brake == 0.0f) {
+    if (_ctx.gear == GEAR_R) {
+      set_state_machine(STATE_BACKWARD_DRIVE, _ctx);
+      return;
+    } else if (_ctx.gear >= GEAR_1 && _ctx.gear <= GEAR_6) {
+      set_state_machine(STATE_FORWARD_DRIVE, _ctx);
+      return;
+    }
+  }
+
+  /**
+   * Check if the new context is compatible with STATE_IDLE
+   */
+  if (_ctx.start_button == BUTTON_ON && _ctx.gear == GEAR_N &&
+      _ctx.rpm >= MIN_RPM && _ctx.vel == 0.0f && _ctx.gas >= 0.0f &&
+      _ctx.brake == 0.0f) {
+    set_state_machine(STATE_IDLE, _ctx);
+    return;
+  }
+
+  /**
+   *  State has to remain to STATE_IDLE. Check if the current
+   *  context is compatible
+   */
+
+  if (curr_sm.ctx.start_button != BUTTON_ON || curr_sm.ctx.gear != GEAR_N ||
+      curr_sm.ctx.rpm < MIN_RPM || curr_sm.ctx.vel != 0.0f ||
+      curr_sm.ctx.gas < 0.0f || curr_sm.ctx.brake != 0.0f) {
+    Ctx_t new_ctx = {.start_button = BUTTON_ON,
+                     .gear = GEAR_N,
+                     .rpm = MIN_RPM,
+                     .vel = 0.0f,
+                     .gas = 0.0f,
+                     .brake = 0.0f,
+                     .blinker = curr_sm.ctx.blinker};
+    set_state_machine(STATE_IDLE, new_ctx);
+  }
+}
 
 /**
  * @brief Brake state handler
  */
-void state_brake_handler(Ctx_t _ctx) {}
+void state_brake_handler(Ctx_t _ctx) {
+
+  StateMachine_t curr_sm = get_state_machine();
+
+  /**
+   * Check if state needs to change from STATE_BRAKE to STATE_SHUTDOWN
+   */
+
+  if (_ctx.start_button == BUTTON_OFF || _ctx.rpm < MIN_RPM) {
+    Ctx_t new_ctx = {.start_button = BUTTON_OFF,
+                     .gear = GEAR_N,
+                     .rpm = 0,
+                     .vel = 0.0f,
+                     .gas = 0.0f,
+                     .brake = 0.0f,
+                     .blinker = BLINKER_OFF};
+    set_state_machine(STATE_SHUTDOWN, new_ctx);
+    return;
+  }
+
+  /**
+   * Check if state needs to change from STATE_BRAKE to
+   * STATE_BACKWARD_DRIVE or STATE_FORWARD_DRIVE
+   */
+  if (_ctx.start_button == BUTTON_ON && _ctx.rpm >= MIN_RPM &&
+      _ctx.vel > 0.0f && _ctx.gas >= 0.0f && _ctx.brake == 0.0f) {
+    if (_ctx.gear == GEAR_R) {
+      set_state_machine(STATE_BACKWARD_DRIVE, _ctx);
+      return;
+    } else if (_ctx.gear >= GEAR_1 && _ctx.gear <= GEAR_6) {
+      set_state_machine(STATE_FORWARD_DRIVE, _ctx);
+      return;
+    }
+  }
+
+  /**
+   * Check if state needs to change from STATE_BRAKE to STATE_IDLE
+   */
+  if (_ctx.start_button == BUTTON_ON && _ctx.gear == GEAR_N &&
+      _ctx.rpm >= MIN_RPM && _ctx.vel == 0.0f && _ctx.gas >= 0.0f &&
+      _ctx.brake == 0.0f) {
+    set_state_machine(STATE_IDLE, _ctx);
+    return;
+  }
+
+  /**
+   *  State has to remain to STATE_BRAKE. Check if the new
+   *  context is compatible
+   */
+  if (_ctx.start_button == BUTTON_ON && _ctx.rpm >= MIN_RPM &&
+      _ctx.vel >= 0.0f && _ctx.gas >= 0 && _ctx.brake > 0.0f) {
+    set_state_machine(STATE_BRAKE, _ctx);
+  }
+
+  /**
+   *  State has to remain to STATE_BRAKE. Check if the current
+   *  context is compatible
+   */
+  if (curr_sm.ctx.start_button != BUTTON_ON || curr_sm.ctx.rpm < MIN_RPM ||
+      curr_sm.ctx.vel < 0.0f || curr_sm.ctx.gas < 0.0f ||
+      curr_sm.ctx.brake < 0.0f) {
+    Ctx_t new_ctx = {.start_button = BUTTON_ON,
+                     .gear = curr_sm.ctx.gear,
+                     .rpm = MIN_RPM,
+                     .vel = 1.0f,
+                     .gas = 0.0f,
+                     .brake = 1.0f,
+                     .blinker = curr_sm.ctx.blinker};
+    set_state_machine(STATE_BRAKE, new_ctx);
+    return;
+  }
+}
