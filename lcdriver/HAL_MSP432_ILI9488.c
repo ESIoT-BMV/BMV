@@ -33,6 +33,27 @@ void HAL_LCD_SpiInit(void) {
     GPIO_setOutputHighOnPin(LCD_DC_PORT, LCD_DC_PIN);
 }
 
+static void HAL_LCD_writeByte(uint8_t data) {
+
+    // Wait until transmit buffer is ready
+    while (!(UCB0IFG & UCTXIFG))
+        ;
+
+    // Send byte
+    UCB0TXBUF = data;
+
+    // Wait until received byte is available
+    while (!(UCB0IFG & UCRXIFG))
+        ;
+
+    // Discard received byte
+    (void)UCB0RXBUF;
+
+    // Wait until SPI transmission is complete
+    while (UCB0STATW & UCBUSY)
+        ;
+}
+
 //*****************************************************************************
 //
 // Writes a command to the CFAF128128B-0145T.  This function implements the basic SPI
@@ -67,6 +88,7 @@ void HAL_LCD_writeCommand(uint8_t command) {
 //
 //*****************************************************************************
 void HAL_LCD_writeData(uint8_t data) {
+    GPIO_setOutputHighOnPin(LCD_DC_PORT, LCD_DC_PIN);
     GPIO_setOutputLowOnPin(LCD_CS_PORT, LCD_CS_PIN);
     // USCI_B0 Busy? //
     while (UCB0STATW & UCBUSY)

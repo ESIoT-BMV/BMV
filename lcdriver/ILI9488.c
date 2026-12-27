@@ -10,17 +10,14 @@ void ILI9488_Init(void) {
     GPIO_setOutputHighOnPin(LCD_RST_PORT, LCD_RST_PIN);
     HAL_LCD_delay(120);
 
-    HAL_LCD_writeCommand(CMD_SWRESET);
+    HAL_LCD_writeCommand(CMD_SLPOUT);
     HAL_LCD_delay(120);
 
     HAL_LCD_writeCommand(CMD_PIXFMT); // set RGB666
     HAL_LCD_writeData(0x66);
 
     HAL_LCD_writeCommand(CMD_MADCTL); // set horizonal mode + BGR color mode
-    HAL_LCD_writeData(0x48);
-
-    HAL_LCD_writeCommand(CMD_SLPOUT);
-    HAL_LCD_delay(200);
+    HAL_LCD_writeData(LCD_ORIENTATION_UP | CMD_MADCTL_BGR);
 
     ILI9488_SetDrawFrame(0, 0, LCD_WIDTH, LCD_HEIGHT);
     HAL_LCD_writeCommand(CMD_RAMWR);
@@ -29,12 +26,8 @@ void ILI9488_Init(void) {
         ILI9488_WritePixelRGB666(0x00, 0x00, 0x00);
     }
 
-    HAL_LCD_delay(10);
-
     HAL_LCD_writeCommand(CMD_DISPON);
     HAL_LCD_delay(20);
-
-    HAL_LCD_writeCommand(0x21);
 }
 
 void ILI9488_SetDrawFrame(uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1) {
@@ -64,5 +57,21 @@ void ILI9488_FillRect(uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1, uint8_
     uint32_t i = 0;
     for (i = 0; i < totalPixels; i++) {
         ILI9488_WritePixelRGB666(r, g, b);
+    }
+}
+
+void ILI9488_SetOrientation(uint8_t orientation) {
+    HAL_LCD_writeCommand(CMD_MADCTL);
+    switch (orientation) {
+    case LCD_ORIENTATION_UP:
+        HAL_LCD_writeData(LCD_ORIENTATION_UP | CMD_MADCTL_BGR);
+        break;
+
+    case LCD_ORIENTATION_DOWN:
+        HAL_LCD_writeData(LCD_ORIENTATION_DOWN | CMD_MADCTL_BGR);
+        break;
+
+    default:
+        break;
     }
 }

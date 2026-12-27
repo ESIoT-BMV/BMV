@@ -8,7 +8,7 @@
 #define LCD_SYSTEM_CLOCK_SPEED 24000000
 // SPI clock speed (in Hz)
 #define LCD_SPI_CLOCK_SPEED                                                                                            \
-    1000000 // se use 12mhz for SPI because the max id 20mhz and we do not ave a int divider to achive that
+    12000000 // se use 12mhz for SPI because the max id 20mhz and we do not ave a int divider to achive that
 
 // Ports from MSP432 connected to LCD
 #define LCD_SCK_PORT GPIO_PORT_P1
