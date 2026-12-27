@@ -21,6 +21,7 @@
 #define CMD_PIXFMT 0x3A
 #define CMD_MADCTL_BGR 0x08
 
+// LCD Orientations
 #define LCD_ORIENTATION_UP 0x20   // pins to the right
 #define LCD_ORIENTATION_DOWN 0xE0 // pins to the left
 

@@ -19,13 +19,6 @@ void ILI9488_Init(void) {
     HAL_LCD_writeCommand(CMD_MADCTL); // set horizonal mode + BGR color mode
     HAL_LCD_writeData(LCD_ORIENTATION_UP | CMD_MADCTL_BGR);
 
-    ILI9488_SetDrawFrame(0, 0, LCD_WIDTH, LCD_HEIGHT);
-    HAL_LCD_writeCommand(CMD_RAMWR);
-    uint32_t i;
-    for (i = 0; i < 153600; i++) {
-        ILI9488_WritePixelRGB666(0x00, 0x00, 0x00);
-    }
-
     HAL_LCD_writeCommand(CMD_DISPON);
     HAL_LCD_delay(20);
 }
