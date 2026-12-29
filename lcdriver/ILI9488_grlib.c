@@ -2,11 +2,11 @@
 #include "HAL_MSP432_ILI9488.h"
 #include "ILI9488.h"
 
-static void DrawPixel_RGB666(uint16_t color) {
+static inline void DrawPixel_RGB666(uint16_t color, uint32_t count) {
     uint8_t r = ((color >> 8) & 0xf8);
     uint8_t g = ((color >> 3) & 0xfc);
     uint8_t b = ((color << 3) & 0xf8);
-    ILI9488_WritePixelRGB666(r, g, b);
+    ILI9488_WritePixelRGB666(r, g, b, count);
 }
 
 static void ILI9488_PixelDraw(const Graphics_Display *pDisplay, int16_t lX, int16_t lY, uint16_t color) {
@@ -17,7 +17,7 @@ static void ILI9488_PixelDraw(const Graphics_Display *pDisplay, int16_t lX, int1
     // Write the pixel value.
     //
     HAL_LCD_writeCommand(CMD_RAMWR);
-    DrawPixel_RGB666(color);
+    DrawPixel_RGB666(color, 1);
 }
 
 static void ILI9488_PixelDrawMultiple(const Graphics_Display *pDisplay, int16_t lX, int16_t lY, int16_t lX0,
@@ -29,7 +29,7 @@ static void ILI9488_PixelDrawMultiple(const Graphics_Display *pDisplay, int16_t 
     //
     // Set the cursor increment to left to right, followed by top to bottom.
     //
-    ILI9488_SetDrawFrame(lX, lY, lX + lCount, LCD_HEIGHT);
+    ILI9488_SetDrawFrame(lX, lY, lX + lCount - 1, lY);
     HAL_LCD_writeCommand(CMD_RAMWR);
 
     //
@@ -47,7 +47,7 @@ static void ILI9488_PixelDrawMultiple(const Graphics_Display *pDisplay, int16_t 
             // Loop through the pixels in this byte of image data
             for (; (lX0 < 8) && lCount; lX0++, lCount--) {
                 // Draw this pixel in the appropriate color
-                DrawPixel_RGB666((((uint32_t *)pucPalette)[(Data >> (7 - lX0)) & 1]));
+                DrawPixel_RGB666(((uint16_t)(((uint32_t *)pucPalette)[(Data >> (7 - lX0)) & 1])), 1);
             }
 
             // Start at the beginning of the next byte of image data
@@ -76,21 +76,21 @@ static void ILI9488_PixelDrawMultiple(const Graphics_Display *pDisplay, int16_t 
                 Data = (*pucData >> 4);
                 Data = (*(uint16_t *)(pucPalette + Data));
                 // Write to LCD screen
-                DrawPixel_RGB666(Data);
+                DrawPixel_RGB666(Data, 1);
 
                 // Decrement the count of pixels to draw
                 lCount--;
 
                 // See if there is another pixel to draw
                 if (lCount) {
-                case 1:
+                case 1: // DUFF cheat
                     // Get the lower nibble of the next byte of pixel
                     // data and extract the corresponding entry from
                     // the palette
                     Data = (*pucData++ & 15);
                     Data = (*(uint16_t *)(pucPalette + Data));
                     // Write to LCD screen
-                    DrawPixel_RGB666(Data);
+                    DrawPixel_RGB666(Data, 1);
 
                     // Decrement the count of pixels to draw
                     lCount--;
@@ -111,7 +111,7 @@ static void ILI9488_PixelDrawMultiple(const Graphics_Display *pDisplay, int16_t 
             Data = *pucData++;
             Data = (*(uint16_t *)(pucPalette + Data));
             // Write to LCD screen
-            DrawPixel_RGB666(Data);
+            DrawPixel_RGB666(Data, 1);
         }
         // The image data has been drawn
         break;
@@ -135,7 +135,7 @@ static void ILI9488_PixelDrawMultiple(const Graphics_Display *pDisplay, int16_t 
             pucData += 2;
 
             // Translate this palette entry and write it to the screen
-            DrawPixel_RGB666(usData);
+            DrawPixel_RGB666(usData, 1);
         }
     }
     }
@@ -150,9 +150,7 @@ static void ILI9488_LineDrawH(const Graphics_Display *pDisplay, int16_t lX1, int
     //
     int16_t i;
     HAL_LCD_writeCommand(CMD_RAMWR);
-    for (i = lX1; i <= lX2; i++) {
-        DrawPixel_RGB666(color);
-    }
+    DrawPixel_RGB666(color, lX2 - lX1);
 }
 
 static void ILI9488_LineDrawV(const Graphics_Display *pDisplay, int16_t lX, int16_t lY1, int16_t lY2, uint16_t color) {
@@ -164,9 +162,7 @@ static void ILI9488_LineDrawV(const Graphics_Display *pDisplay, int16_t lX, int1
     //
     int16_t i;
     HAL_LCD_writeCommand(CMD_RAMWR);
-    for (i = lY1; i <= lY2; i++) {
-        DrawPixel_RGB666(color);
-    }
+    DrawPixel_RGB666(color, lY2 - lY1);
 }
 
 static void ILI9488_RectFill(const Graphics_Display *pDisplay, const Graphics_Rectangle *pRect, uint16_t color) {
@@ -177,15 +173,17 @@ static void ILI9488_RectFill(const Graphics_Display *pDisplay, const Graphics_Re
 
     ILI9488_SetDrawFrame(x0, y0, x1, y1);
 
+    // uint8_t r = ((color >> 8) & 0xf8);
+    // uint8_t g = ((color >> 3) & 0xfc);
+    // uint8_t b = ((color << 3) & 0xf8);
+
     //
     // Write the pixel value.
     //
-    int32_t i;
+    // int32_t i;
     int32_t pixels = (x1 - x0 + 1) * (y1 - y0 + 1);
     HAL_LCD_writeCommand(CMD_RAMWR);
-    for (i = 0; i < pixels; i++) {
-        DrawPixel_RGB666(color);
-    }
+    DrawPixel_RGB666(color, pixels);
 }
 
 static uint32_t ILI9488_ColorTranslate(const Graphics_Display *pDisplay, uint32_t color) {

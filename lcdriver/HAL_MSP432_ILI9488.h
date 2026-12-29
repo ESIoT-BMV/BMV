@@ -39,6 +39,10 @@ extern void HAL_LCD_writeData(uint8_t data);
 extern void HAL_LCD_PortInit(void);
 extern void HAL_LCD_SpiInit(void);
 
+void HAL_LCD_beginDataBurst(void);
+void HAL_LCD_endDataBurst(void);
+void HAL_LCD_writeDataFast(uint8_t data);
+
 // Custom __delay_cycles() for non CCS Compiler
 #if !defined(__TI_ARM__)
 #undef __delay_cycles

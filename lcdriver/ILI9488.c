@@ -37,20 +37,23 @@ void ILI9488_SetDrawFrame(uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1) {
     HAL_LCD_writeData((uint8_t)(y1));
 }
 
-void ILI9488_WritePixelRGB666(uint8_t r, uint8_t g, uint8_t b) {
-    HAL_LCD_writeData(r);
-    HAL_LCD_writeData(g);
-    HAL_LCD_writeData(b);
+void ILI9488_WritePixelRGB666(uint8_t r, uint8_t g, uint8_t b, uint32_t count) {
+    HAL_LCD_beginDataBurst();
+    count++; // add 1 to include ==
+    while (count--) {
+        HAL_LCD_writeDataFast(r);
+        HAL_LCD_writeDataFast(g);
+        HAL_LCD_writeDataFast(b);
+    }
+
+    HAL_LCD_endDataBurst();
 }
 
 void ILI9488_FillRect(uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1, uint8_t r, uint8_t g, uint8_t b) {
     uint32_t totalPixels = (uint32_t)(x1 - x0 + 1) * (uint32_t)(y1 - y0 + 1);
     ILI9488_SetDrawFrame(x0, y0, x1, y1);
     HAL_LCD_writeCommand(CMD_RAMWR); // start drawing pixels
-    uint32_t i = 0;
-    for (i = 0; i < totalPixels; i++) {
-        ILI9488_WritePixelRGB666(r, g, b);
-    }
+    ILI9488_WritePixelRGB666(r, g, b, totalPixels);
 }
 
 void ILI9488_SetOrientation(uint8_t orientation) {

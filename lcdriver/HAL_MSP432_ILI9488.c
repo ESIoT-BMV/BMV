@@ -8,7 +8,6 @@ void HAL_LCD_PortInit(void) {
     GPIO_setAsPeripheralModuleFunctionOutputPin(LCD_SCK_PORT, LCD_SCK_PIN, GPIO_PRIMARY_MODULE_FUNCTION);
     // LCD_MOSI
     GPIO_setAsPeripheralModuleFunctionOutputPin(LCD_MOSI_PORT, LCD_MOSI_PIN, GPIO_PRIMARY_MODULE_FUNCTION);
-    // GPIO_setAsPeripheralModuleFunctionOutputPin(GPIO_PORT_P1, GPIO_PIN7, GPIO_PRIMARY_MODULE_FUNCTION);
     // LCD_RST
     GPIO_setAsOutputPin(LCD_RST_PORT, LCD_RST_PIN);
     // LCD_RS
@@ -33,25 +32,15 @@ void HAL_LCD_SpiInit(void) {
     GPIO_setOutputHighOnPin(LCD_DC_PORT, LCD_DC_PIN);
 }
 
-static void HAL_LCD_writeByte(uint8_t data) {
+void HAL_LCD_beginDataBurst(void) {
+    GPIO_setOutputHighOnPin(LCD_DC_PORT, LCD_DC_PIN);
+    GPIO_setOutputLowOnPin(LCD_CS_PORT, LCD_CS_PIN);
+}
 
-    // Wait until transmit buffer is ready
-    while (!(UCB0IFG & UCTXIFG))
-        ;
-
-    // Send byte
-    UCB0TXBUF = data;
-
-    // Wait until received byte is available
-    while (!(UCB0IFG & UCRXIFG))
-        ;
-
-    // Discard received byte
-    (void)UCB0RXBUF;
-
-    // Wait until SPI transmission is complete
+void HAL_LCD_endDataBurst(void) {
     while (UCB0STATW & UCBUSY)
         ;
+    GPIO_setOutputHighOnPin(LCD_CS_PORT, LCD_CS_PIN);
 }
 
 //*****************************************************************************
@@ -101,6 +90,12 @@ void HAL_LCD_writeData(uint8_t data) {
     while (UCB0STATW & UCBUSY)
         ;
     GPIO_setOutputHighOnPin(LCD_CS_PORT, LCD_CS_PIN);
+}
+
+void HAL_LCD_writeDataFast(uint8_t data) {
+    while (!(UCB0IFG & UCTXIFG))
+        ;
+    UCB0TXBUF = data;
 }
 
 //*****************************************************************************

@@ -29,7 +29,7 @@ void ILI9488_Init(void);
 
 void ILI9488_SetDrawFrame(uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1);
 
-void ILI9488_WritePixelRGB666(uint8_t r, uint8_t g, uint8_t b);
+void ILI9488_WritePixelRGB666(uint8_t r, uint8_t g, uint8_t b, uint32_t count);
 
 void ILI9488_FillRect(uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1, uint8_t r, uint8_t g, uint8_t b);
 
