@@ -39,7 +39,6 @@ void ILI9488_SetDrawFrame(uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1) {
 
 void ILI9488_WritePixelRGB666(uint8_t r, uint8_t g, uint8_t b, uint32_t count) {
     HAL_LCD_beginDataBurst();
-    count++; // add 1 to include ==
     while (count--) {
         HAL_LCD_writeDataFast(r);
         HAL_LCD_writeDataFast(g);

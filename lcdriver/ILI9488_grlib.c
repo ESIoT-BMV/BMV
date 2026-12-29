@@ -148,9 +148,8 @@ static void ILI9488_LineDrawH(const Graphics_Display *pDisplay, int16_t lX1, int
     //
     // Write the pixel value.
     //
-    int16_t i;
     HAL_LCD_writeCommand(CMD_RAMWR);
-    DrawPixel_RGB666(color, lX2 - lX1);
+    DrawPixel_RGB666(color, lX2 - lX1 + 1);
 }
 
 static void ILI9488_LineDrawV(const Graphics_Display *pDisplay, int16_t lX, int16_t lY1, int16_t lY2, uint16_t color) {
@@ -160,9 +159,8 @@ static void ILI9488_LineDrawV(const Graphics_Display *pDisplay, int16_t lX, int1
     //
     // Write the pixel value.
     //
-    int16_t i;
     HAL_LCD_writeCommand(CMD_RAMWR);
-    DrawPixel_RGB666(color, lY2 - lY1);
+    DrawPixel_RGB666(color, lY2 - lY1 + 1);
 }
 
 static void ILI9488_RectFill(const Graphics_Display *pDisplay, const Graphics_Rectangle *pRect, uint16_t color) {
@@ -172,10 +170,6 @@ static void ILI9488_RectFill(const Graphics_Display *pDisplay, const Graphics_Re
     int16_t y1 = pRect->sYMax;
 
     ILI9488_SetDrawFrame(x0, y0, x1, y1);
-
-    // uint8_t r = ((color >> 8) & 0xf8);
-    // uint8_t g = ((color >> 3) & 0xfc);
-    // uint8_t b = ((color << 3) & 0xf8);
 
     //
     // Write the pixel value.
