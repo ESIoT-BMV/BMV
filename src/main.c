@@ -21,28 +21,28 @@ float adc_sequence_period(void) {
     /* --- ADC clock --- */
     static const uint8_t pdiv_tab[] = {1, 4, 32, 64};                   /* pre divider encoded in 2 bits */
     static const uint32_t sht_tab[] = {4, 8, 16, 32, 64, 96, 128, 192}; /* sample-and-hold cycles */
-    static const uint8_t conv_tab[] = {9, 11, 14, 16};                  /* conversion time for 8, 10, 12, 14 bit resolution */
+    static const uint8_t conv_tab[] = {9, 11, 14, 16}; /* conversion time for 8, 10, 12, 14 bit resolution */
 
     float src_hz;
     switch ((ctl0 & ADC14_CTL0_SSEL_MASK) >> ADC14_CTL0_SSEL_OFS) {
-        case 0:
-            src_hz = 25000000.0f;
-            break; /* MODOSC, nominal */
-        case 1:
-            src_hz = 5000000.0f;
-            break; /* SYSOSC, nominal */
-        case 2:
-            src_hz = CS_getACLK();
-            break;
-        case 3:
-            src_hz = CS_getMCLK();
-            break;
-        case 4:
-            src_hz = CS_getSMCLK();
-            break;
-        default:
-            src_hz = CS_getHSMCLK();
-            break;
+    case 0:
+        src_hz = 25000000.0f;
+        break; /* MODOSC, nominal */
+    case 1:
+        src_hz = 5000000.0f;
+        break; /* SYSOSC, nominal */
+    case 2:
+        src_hz = CS_getACLK();
+        break;
+    case 3:
+        src_hz = CS_getMCLK();
+        break;
+    case 4:
+        src_hz = CS_getSMCLK();
+        break;
+    default:
+        src_hz = CS_getHSMCLK();
+        break;
     }
     float pdiv = pdiv_tab[(ctl0 & ADC14_CTL0_PDIV_MASK) >> ADC14_CTL0_PDIV_OFS];
     float div = ((ctl0 & ADC14_CTL0_DIV_MASK) >> ADC14_CTL0_DIV_OFS) + 1; /* divider encoded in 3 bits (÷1, ..., ÷8) */
@@ -65,8 +65,7 @@ float adc_sequence_period(void) {
 
 void _adcInit(void) {
     /* P5.4 (A1) and P5.5 (A0) switched from GPIO to their analog function */
-    GPIO_setAsPeripheralModuleFunctionInputPin(GPIO_PORT_P5,
-                                               GPIO_PIN4 | GPIO_PIN5, GPIO_TERTIARY_MODULE_FUNCTION);
+    GPIO_setAsPeripheralModuleFunctionInputPin(GPIO_PORT_P5, GPIO_PIN4 | GPIO_PIN5, GPIO_TERTIARY_MODULE_FUNCTION);
 
     /* ADC clock: internal ADC oscillator divided by 64, then by 8 */
     ADC14_enableModule();
@@ -76,10 +75,8 @@ void _adcInit(void) {
     ADC14_configureMultiSequenceMode(ADC_MEM0, ADC_MEM1, true);
 
     /* Reference = supply voltage (AVCC = 3.3 V) and ground, so 0..16383 = 0..3.3 V */
-    ADC14_configureConversionMemory(ADC_MEM0, ADC_VREFPOS_AVCC_VREFNEG_VSS,
-                                    ADC_INPUT_A1, ADC_NONDIFFERENTIAL_INPUTS);
-    ADC14_configureConversionMemory(ADC_MEM1, ADC_VREFPOS_AVCC_VREFNEG_VSS,
-                                    ADC_INPUT_A0, ADC_NONDIFFERENTIAL_INPUTS);
+    ADC14_configureConversionMemory(ADC_MEM0, ADC_VREFPOS_AVCC_VREFNEG_VSS, ADC_INPUT_A1, ADC_NONDIFFERENTIAL_INPUTS);
+    ADC14_configureConversionMemory(ADC_MEM1, ADC_VREFPOS_AVCC_VREFNEG_VSS, ADC_INPUT_A0, ADC_NONDIFFERENTIAL_INPUTS);
 
     /* Interrupt when MEM1 is done, which is the end of each sequence */
     ADC14_enableInterrupt(ADC_INT1);
@@ -101,7 +98,8 @@ void _hwInit(void) {
     _adcInit();
     dt = adc_sequence_period();
     decim = (uint32_t)(1.0f / (PHYS_HZ * dt));
-    if (decim < 1) decim = 1;
+    if (decim < 1)
+        decim = 1;
 
     /* Everything is configured: allow interrupts */
     Interrupt_enableMaster();
