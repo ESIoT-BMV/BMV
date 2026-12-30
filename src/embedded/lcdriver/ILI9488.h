@@ -2,7 +2,6 @@
 #define __ILI9488_H_
 
 #include <stdint.h>
-#include <ti/devices/msp432p4xx/driverlib/driverlib.h>
 
 // LCD Screen Dimensions
 #define LCD_VERTICAL_MAX 320
