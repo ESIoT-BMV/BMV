@@ -18,7 +18,7 @@ COVERAGE_DIR   := $(TEST_DIR)/coverage
  
 TEST_SRCS       := $(shell find $(TEST_DIR) -name '*.c')
 TEST_NAMES      := $(basename $(notdir $(TEST_SRCS)))
-HEADERS_TO_MOCK := $(shell find $(HW_DEP_DIR) -name '*.h')
+HEADERS_TO_MOCK := $(shell find $(HW_DEP_DIR) -maxdepth 1 -name '*.h')
 APP_SRCS        := $(shell find $(HW_INDEP_DIR) -name '*.c')
  
 MOCK_SRCS  := $(addprefix $(MOCK_DIR)/mock_,$(notdir $(HEADERS_TO_MOCK:.h=.c)))
