@@ -3,6 +3,4 @@
 
 // TODO: HW dependent header
 
-void hw_fun();
-
 #endif

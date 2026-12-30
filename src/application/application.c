@@ -1,7 +1,185 @@
 #include "application.h"
 
-// TODO: HW independent logic
+#define ENGINE_ACCEL 40.0f
+#define BRAKE_DECEL 120.0f
+#define ROLL_FRICTION 4.0f
 
-void hw_indep_fun() {
-    hw_fun();
+// Maximum velocities for each gear.
+#define GEAR_R_VEL 30.0f
+#define GEAR_N_VEL 0.0f
+#define GEAR_1_VEL 40.0f
+#define GEAR_2_VEL 90.0f
+#define GEAR_3_VEL 140.0f
+#define GEAR_4_VEL 180.0f
+#define GEAR_5_VEL 220.0f
+#define GEAR_6_VEL 260.0f
+
+#define GEAR_VEL(i) (gears_vel[i])
+
+uint16_t gears_vel[] = {GEAR_R_VEL, GEAR_N_VEL, GEAR_1_VEL, GEAR_2_VEL,
+                        GEAR_3_VEL, GEAR_4_VEL, GEAR_5_VEL, GEAR_6_VEL};
+
+float_t clamp(float_t _v, float_t _min, float_t _max);
+float_t clamp01(float_t _v);
+float_t evaluate_engine_torque(float_t _v);
+float_t lerp(float_t _x0, float_t _x1, float_t _t);
+
+void start_engine(void) {
+
+  StateMachine_t curr_sm = get_state_machine();
+
+  Ctx_t new_ctx = {.blinker = BLINKER_OFF,
+                   .brake = 0.0f,
+                   .gas = 0.0f,
+                   .gear = GEAR_N,
+                   .rpm = MIN_RPM,
+                   .start_button = BUTTON_ON,
+                   .vel = 0.0f};
+
+  set_state_machine(&curr_sm, STATE_IDLE, new_ctx);
+}
+
+void stop_engine(void) {
+  StateMachine_t curr_sm = get_state_machine();
+
+  Ctx_t new_ctx = {.blinker = BLINKER_OFF,
+                   .brake = 0.0f,
+                   .gas = 0.0f,
+                   .gear = GEAR_N,
+                   .rpm = 0,
+                   .start_button = BUTTON_ON,
+                   .vel = 0.0f};
+
+  set_state_machine(&curr_sm, STATE_SHUTDOWN, new_ctx);
+}
+
+void activate_blinker(Blinker_t _b) {
+  StateMachine_t curr_sm = get_state_machine();
+
+  Ctx_t new_ctx = {.blinker = _b,
+                   .brake = curr_sm.ctx.brake,
+                   .gas = curr_sm.ctx.gas,
+                   .gear = curr_sm.ctx.gear,
+                   .rpm = curr_sm.ctx.rpm,
+                   .start_button = curr_sm.ctx.start_button,
+                   .vel = curr_sm.ctx.vel};
+
+  set_state_machine(&curr_sm, curr_sm.state, new_ctx);
+}
+
+void compute_car(float_t _gas, float_t _brake, float_t _dt) {
+
+  StateMachine_t curr_sm = get_state_machine();
+
+  Gear_t curr_gear_idx = curr_sm.ctx.gear;
+  float_t vel = curr_sm.ctx.vel;
+  uint16_t rpm = curr_sm.ctx.rpm;
+
+  _gas = clamp01(_gas);
+  _brake = clamp01(_brake);
+
+  float_t gear_max = GEAR_VEL(curr_gear_idx);
+
+  float_t accel = 0.0f;
+  if (gear_max > 0.0f) {
+    float_t room = clamp(1.0f - vel / gear_max, -1.0f, 1.0f);
+    accel += evaluate_engine_torque(_gas) * ENGINE_ACCEL * room;
+  }
+
+  float_t resist = _brake * BRAKE_DECEL + ROLL_FRICTION;
+
+  vel += (accel - resist) * _dt;
+  if (vel < 0.0f)
+    vel = 0.0f;
+
+  float_t rpm_t = (curr_gear_idx == GEAR_N) ? _gas : vel / gear_max;
+  rpm = lerp(MIN_RPM, MAX_RPM, clamp01(rpm_t));
+
+  Ctx_t new_ctx = {.blinker = curr_sm.ctx.blinker,
+                   .brake = _brake,
+                   .gas = _gas,
+                   .gear = curr_sm.ctx.gear,
+                   .rpm = rpm,
+                   .start_button = curr_sm.ctx.start_button,
+                   .vel = vel};
+
+  run_state_handler(&curr_sm, new_ctx);
+}
+
+int8_t upshift(void) {
+  StateMachine_t curr_sm = get_state_machine();
+
+  Gear_t curr_gear_idx = curr_sm.ctx.gear;
+
+  curr_gear_idx += (curr_gear_idx < get_max_gear_idx()) ? 1 : 0;
+
+  Ctx_t new_ctx = {.blinker = curr_sm.ctx.blinker,
+                   .brake = curr_sm.ctx.brake,
+                   .gas = curr_sm.ctx.gas,
+                   .gear = curr_gear_idx,
+                   .rpm = curr_sm.ctx.rpm,
+                   .start_button = curr_sm.ctx.start_button,
+                   .vel = curr_sm.ctx.vel};
+
+  run_state_handler(&curr_sm, new_ctx);
+
+  curr_sm = get_state_machine();
+
+  return curr_sm.ctx.gear;
+}
+
+int8_t downshift(void) {
+  StateMachine_t curr_sm = get_state_machine();
+
+  Gear_t curr_gear_idx = curr_sm.ctx.gear;
+
+  curr_gear_idx -= (curr_gear_idx > 0) ? 1 : 0;
+
+  Ctx_t new_ctx = {.blinker = curr_sm.ctx.blinker,
+                   .brake = curr_sm.ctx.brake,
+                   .gas = curr_sm.ctx.gas,
+                   .gear = curr_gear_idx,
+                   .rpm = curr_sm.ctx.rpm,
+                   .start_button = curr_sm.ctx.start_button,
+                   .vel = curr_sm.ctx.vel};
+
+  run_state_handler(&curr_sm, new_ctx);
+
+  curr_sm = get_state_machine();
+
+  return curr_sm.ctx.gear;
+}
+
+/* GETTERS */
+
+float_t get_vel(void) {
+  StateMachine_t curr_sm = get_state_machine();
+  return curr_sm.ctx.vel;
+}
+
+uint16_t get_rpm(void) {
+  StateMachine_t curr_sm = get_state_machine();
+  return curr_sm.ctx.rpm;
+}
+
+int8_t get_max_gear_idx(void) {
+  return sizeof(gears_vel) / sizeof(gears_vel[0]) - 1;
+}
+
+/* HELPER FUNCTIONS */
+
+float_t clamp(float_t _v, float_t _min, float_t _max) {
+  return (_v < _min) ? _min : ((_v > _max) ? _max : _v);
+}
+
+float_t clamp01(float_t _v) { return clamp(_v, 0.0f, 1.0f); }
+
+/// @brief Evaluates the engine torque generated by the gas (given in [0, 1])
+/// using a squared function.
+/// @return The engine torque in [0, 1]
+float_t evaluate_engine_torque(float_t _v) { return _v * _v; }
+
+float_t lerp(float_t _x0, float_t _x1, float_t _t) {
+  _t = clamp01(_t);
+  return _x0 + (_x1 - _x0) * _t;
 }

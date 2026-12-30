@@ -74,6 +74,8 @@ Debug
 
 # Internal files
 *.pdf
+*.old.c
+*.old.h
 
 # test files
 test_files/
